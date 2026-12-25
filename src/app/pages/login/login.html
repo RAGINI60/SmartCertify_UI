@@ -1,0 +1,47 @@
+
+
+<div class="parent">
+
+	<div class="main">
+		<input type="checkbox" id="chk" aria-hidden="true">
+
+			<div class="signup">
+				<label for="chk" aria-hidden="true">Sign up</label>
+				<button type="button" routerLink="/register">Create an account</button>
+			</div>
+
+			<div class="login">
+				<form #loginForm="ngForm" (ngSubmit)="onLogin(loginForm)">
+					<label for="chk" aria-hidden="true">Login</label>
+
+					@if (justRegistered) {
+						<small class="success">Account created. Please log in.</small>
+					}
+
+					<input type="email" name="username" [(ngModel)]="loginObj.username" #username="ngModel"
+						placeholder="Email" aria-label="Email" autocomplete="username" required [pattern]="emailPattern">
+					@if (username.invalid && (username.touched || loginForm.submitted)) {
+						<small class="error">
+							@if (username.errors?.['required']) { Email is required. }
+							@else { Enter a valid email address. }
+						</small>
+					}
+
+					<input type="password" name="password" [(ngModel)]="loginObj.password" #password="ngModel"
+						placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+					@if (password.invalid && (password.touched || loginForm.submitted)) {
+						<small class="error">Password is required.</small>
+					}
+
+					@if (errorMessage()) {
+						<small class="error server-error">{{ errorMessage() }}</small>
+					}
+
+					<a  class='forget' routerLink="/forgot-password">Forgot password?</a>
+
+					<button type="submit" [disabled]="isLoading()">{{ isLoading() ? 'Logging in...' : 'Login' }}</button>
+				</form>
+			</div>
+	</div>
+
+</div>

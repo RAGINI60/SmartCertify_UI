@@ -1,0 +1,62 @@
+<app-tech-filter [techList]="techData" (technologySelected)="onTechSelected($event)"></app-tech-filter>
+
+<!-- Test Availability Toggle -->
+<div class="d-flex justify-content-center align-items-center mt-3 mb-4">
+    <label class="form-check-label me-2" for="toggleTests">Show Available Tests</label>
+    <input type="checkbox" class="form-check-input" id="toggleTests" [(ngModel)]="onlyAvailableTest"
+        (change)="applyFilters()" />
+</div>
+
+<!-- Courses List -->
+<div class="container py-4">
+    @if (isLoading()) {
+    <div class="text-center py-5" role="status">
+        <div class="spinner-border text-primary" aria-hidden="true"></div>
+        <p class="mt-2 text-muted">Loading courses…</p>
+    </div>
+    } @else if (errorMessage()) {
+    <div class="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button class="btn btn-outline-danger btn-sm" type="button" (click)="loadCourses()">Try again</button>
+    </div>
+    } @else {
+    <div class="row justify-content-center">
+        @for (course of filteredCourses(); track course.courseId) {
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card course-card h-100">
+                <div class="card-header">
+                    <h5 class="card-title">{{ course.title }}</h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">{{ course.description }}</p>
+                    <p class="mb-0">
+                        @if (course.questionCount) {
+                        There are {{ course.questionCount }} questions to evaluate your knowledge.
+                        } @else {
+                        No test questions yet.
+                        }
+                    </p>
+                </div>
+                <div class="card-footer text-center">
+                    <button class="btn btn-primary" type="button" [disabled]="!course.questionCount"
+                        (click)="startTest(course.courseId)">
+                        Start a Test
+                    </button>
+                </div>
+            </div>
+        </div>
+        } @empty {
+        <div class="text-center col-md-8 mb-5">
+            <h2 class="h4">No courses found</h2>
+            <p class="text-muted">
+                @if (technologySelected || searchText) {
+                Nothing matches your filters. Try another technology or search term.
+                } @else {
+                There are no courses yet. Please check back soon.
+                }
+            </p>
+        </div>
+        }
+    </div>
+    }
+</div>

@@ -1,0 +1,63 @@
+<div class="parent">
+
+	<div class="main">
+		<form #registerForm="ngForm" (ngSubmit)="onRegister(registerForm)">
+			<label>Sign up</label>
+
+			<input type="text" name="fullName" [(ngModel)]="RegisterObj.fullName" #fullname="ngModel"
+				placeholder="Full Name" required minlength="3" maxlength="50" [pattern]="namePattern">
+			@if (fullname.invalid && (fullname.touched || registerForm.submitted)) {
+				<small class="error">
+					@if (fullname.errors?.['required']) { Full name is required. }
+					@else if (fullname.errors?.['minlength']) { Full name must be at least 3 characters. }
+					@else { Full name can contain only letters, spaces, dots, apostrophes and hyphens. }
+				</small>
+			}
+
+			<input type="tel" name="phoneNumber" [(ngModel)]="RegisterObj.phoneNumber" #phone="ngModel"
+				placeholder="Phone Number" required maxlength="10" [pattern]="phonePattern">
+			@if (phone.invalid && (phone.touched || registerForm.submitted)) {
+				<small class="error">
+					@if (phone.errors?.['required']) { Phone number is required. }
+					@else { Enter a valid 10-digit phone number. }
+				</small>
+			}
+
+			<input type="email" name="username" [(ngModel)]="RegisterObj.username" #email="ngModel"
+				placeholder="Email" required maxlength="100" [pattern]="emailPattern">
+			@if (email.invalid && (email.touched || registerForm.submitted)) {
+				<small class="error">
+					@if (email.errors?.['required']) { Email is required. }
+					@else { Enter a valid email address. }
+				</small>
+			}
+
+			<input type="password" name="password" [(ngModel)]="RegisterObj.password" #password="ngModel"
+				placeholder="Password" required minlength="8" [pattern]="passwordPattern">
+			@if (password.invalid && (password.touched || registerForm.submitted)) {
+				<small class="error">
+					@if (password.errors?.['required']) { Password is required. }
+					@else if (password.errors?.['minlength']) { Password must be at least 8 characters. }
+					@else { Password must include uppercase, lowercase, a number and a special character. }
+				</small>
+			}
+
+			<input type="password" name="confirmPassword" [(ngModel)]="confirmPassword" #confirm="ngModel"
+				placeholder="Confirm Password" required>
+			@if ((confirm.touched || registerForm.submitted) && (confirm.invalid || passwordsMismatch)) {
+				<small class="error">
+					@if (confirm.errors?.['required']) { Please confirm your password. }
+					@else { Passwords do not match. }
+				</small>
+			}
+
+			@if (errorMessage()) {
+				<small class="error server-error">{{ errorMessage() }}</small>
+			}
+
+			<button type="submit" [disabled]="isLoading()">{{ isLoading() ? 'Signing up...' : 'Sign up' }}</button>
+			<a class="switch" routerLink="/login">Already have an account? Login</a>
+		</form>
+	</div>
+
+</div>

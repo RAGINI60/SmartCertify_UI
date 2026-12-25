@@ -1,0 +1,84 @@
+<div class="container mt-5" style="max-width: 600px">
+  <div class="card shadow-sm">
+    <div class="card-header"><h3 class="card-title mb-0">Update Profile</h3></div>
+    <div class="card-body">
+
+      @if (isLoading()) {
+        <p class="text-center">Loading your profile...</p>
+      } @else {
+        <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
+
+          <!-- Picture -->
+          <div class="text-center mb-3">
+            @if (previewUrl()) {
+              <img [src]="previewUrl()" alt="Profile picture" class="rounded-circle img-thumbnail"
+                   width="120" height="120" style="object-fit: cover" />
+            } @else {
+              <div class="rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center"
+                   style="width:120px;height:120px;font-size:2.5rem">
+                {{ profileForm.get('fullName')?.value?.charAt(0) || '?' }}
+              </div>
+            }
+          </div>
+          <div class="mb-3">
+            <label for="profilePicture" class="form-label">Profile Picture</label>
+            <input type="file" id="profilePicture" class="form-control"
+                   accept="image/png, image/jpeg, image/webp" (change)="onFileSelected($event)" />
+          </div>
+
+          <!-- Email (read-only) -->
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" formControlName="username" />
+            <small class="text-muted">Email cannot be changed.</small>
+          </div>
+
+          <!-- Full name -->
+          <div class="mb-3">
+            <label for="fullName" class="form-label">Full Name</label>
+            <input id="fullName" type="text" class="form-control" formControlName="fullName"
+                   [class.is-invalid]="showError('fullName')" />
+            @if (showError('fullName')) {
+              <div class="invalid-feedback">Enter a name using letters and spaces only.</div>
+            }
+          </div>
+
+          <!-- Phone -->
+          <div class="mb-3">
+            <label for="phoneNumber" class="form-label">Phone Number</label>
+            <input id="phoneNumber" type="tel" class="form-control" formControlName="phoneNumber"
+                   [class.is-invalid]="showError('phoneNumber')" />
+            @if (showError('phoneNumber')) {
+              <div class="invalid-feedback">Phone number must be 10 digits.</div>
+            }
+          </div>
+
+          @if (successMessage()) { <div class="alert alert-success">{{ successMessage() }}</div> }
+          @if (errorMessage()) { <div class="alert alert-danger">{{ errorMessage() }}</div> }
+
+          <button type="submit" class="btn btn-primary w-100"
+                  [disabled]="profileForm.invalid || !profileForm.dirty || isSaving()">
+            {{ isSaving() ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </form>
+
+        <!-- Change password -->
+        <hr class="my-4" />
+        <h5>Change Password</h5>
+        <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()">
+          <input type="password" class="form-control mb-2" placeholder="Current password"
+                 formControlName="currentPassword" />
+          <input type="password" class="form-control mb-1" placeholder="New password"
+                 formControlName="newPassword" />
+          <small class="text-muted d-block mb-2">
+            At least 8 characters, with upper and lower case letters, a number and a symbol.
+          </small>
+          @if (passwordMessage()) { <div class="alert alert-info py-2">{{ passwordMessage() }}</div> }
+          <button type="submit" class="btn btn-outline-secondary w-100" [disabled]="passwordForm.invalid">
+            Change Password
+          </button>
+        </form>
+      }
+    </div>
+  </div>
+</div>

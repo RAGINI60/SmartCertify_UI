@@ -1,0 +1,212 @@
+<!-- roadmap.html -->
+<div class="container mt-4 mb-5">
+
+  <!-- ===== Header: title + download button (always visible) ===== -->
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+    <div>
+      <h3 class="mb-1">Generate Your Learning Roadmap</h3>
+      <p class="text-muted mb-0">Upload your study material (PDF). We'll build a study plan with practice questions.</p>
+    </div>
+
+    <div class="download-area text-end">
+      <button type="button"
+              class="btn download-btn"
+              [class.btn-success]="downloadState() === 'ready'"
+              [class.btn-outline-secondary]="downloadState() !== 'ready'"
+              [class.is-locked]="downloadState() !== 'ready'"
+              [class.just-ready]="downloadState() === 'ready'"
+              [attr.aria-disabled]="downloadState() !== 'ready'"
+              [attr.title]="downloadState() === 'ready' ? 'Download your roadmap as a PDF' : 'Available when your roadmap is ready'"
+              (click)="download()">
+        @switch (downloadState()) {
+          @case ('ready') {
+            <i class="bi bi-file-earmark-arrow-down me-1"></i> Download PDF
+          }
+          @case ('preparing') {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Preparing PDF…
+          }
+          @case ('downloading') {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Downloading…
+          }
+          @case ('failed') {
+            <i class="bi bi-exclamation-triangle me-1"></i> Download unavailable
+          }
+          @default {
+            <i class="bi bi-lock me-1"></i> Download PDF
+          }
+        }
+      </button>
+      <!-- aria-live: screen readers announce the hint when it appears -->
+      <div class="download-hint small text-muted mt-1" aria-live="polite">{{ hint() }}</div>
+    </div>
+  </div>
+
+  <!-- ===== My roadmaps ===== -->
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-collection me-1"></i> My roadmaps</span>
+      @if (document()) {
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="newRoadmap()">
+          <i class="bi bi-plus-lg me-1"></i> New roadmap
+        </button>
+      }
+    </div>
+    @if (myDocs().length) {
+      <ul class="list-group list-group-flush my-docs">
+        @for (d of myDocs(); track d.id) {
+          <li class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2"
+              [class.active-doc]="document()?.id === d.id">
+            <button type="button" class="btn btn-link text-start text-decoration-none flex-grow-1 p-0 doc-open"
+                    (click)="open(d)">
+              <span class="fw-semibold">{{ d.fileName }}</span>
+              <span class="small text-muted ms-2">{{ d.createdAt | date: 'mediumDate' }}</span>
+            </button>
+            <span class="badge"
+                  [class.text-bg-success]="d.status === 'Completed'"
+                  [class.text-bg-danger]="d.status === 'Failed'"
+                  [class.text-bg-primary]="d.status === 'Queued' || d.status === 'Processing'">
+              {{ d.status === 'Processing' ? 'Working' : d.status }}
+            </span>
+            @if (d.status === 'Completed' || d.status === 'Failed') {
+              <button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteDoc(d, $event)"
+                      [attr.aria-label]="'Delete ' + d.fileName">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (hasMore()) {
+        <div class="card-footer text-center">
+          <button type="button" class="btn btn-sm btn-link" [disabled]="isLoadingList()" (click)="loadMyDocs(true)">
+            {{ isLoadingList() ? 'Loading…' : 'Load more' }}
+          </button>
+        </div>
+      }
+    } @else if (isLoadingList()) {
+      <div class="card-body small text-muted">Loading your roadmaps…</div>
+    } @else {
+      <div class="card-body small text-muted">You haven't created any roadmaps yet. Upload a PDF below to start.</div>
+    }
+  </div>
+
+  @if (isLoadingDocument()) {
+    <div class="text-center py-4" role="status">
+      <span class="spinner-border text-primary" aria-hidden="true"></span>
+      <div class="small text-muted mt-2">Loading roadmap…</div>
+    </div>
+  }
+
+  <!-- ===== Upload (only when no document is open) ===== -->
+  @if (!document() && !isLoadingDocument()) {
+  <div class="card mb-3">
+    <div class="card-body">
+      <input type="file" class="form-control mb-2" accept=".pdf,application/pdf"
+             [disabled]="isWorking()" (change)="onFileSelected($event)" />
+      <button class="btn btn-primary" (click)="generate()" [disabled]="!selectedFile || isWorking()">
+        @if (isUploading()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Uploading…
+        } @else if (isWorking()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Generating…
+        } @else {
+          <i class="bi bi-magic me-1"></i> Generate Roadmap
+        }
+      </button>
+    </div>
+  </div>
+  }
+
+  @if (errorMessage()) { <div class="alert alert-danger">{{ errorMessage() }}</div> }
+
+  <!-- ===== Progress while the API works in the background ===== -->
+  @if (document(); as doc) {
+    @if (doc.status === 'Queued' || doc.status === 'Processing') {
+      <div class="card mb-3 border-primary-subtle" aria-live="polite">
+        <div class="card-body">
+          <div class="d-flex justify-content-between small mb-2">
+            <span><strong>{{ doc.fileName }}</strong> · {{ doc.pageCount }} page(s)</span>
+            <span class="badge text-bg-primary">{{ doc.status === 'Queued' ? 'In queue' : 'Working' }}</span>
+          </div>
+          <div class="progress" role="progressbar" aria-label="Generating roadmap">
+            <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
+          </div>
+          <div class="small text-muted mt-2">{{ doc.statusMessage || 'Starting…' }}</div>
+          <div class="small text-muted">This usually takes 1–3 minutes. It updates automatically, and you can leave and come back from "My roadmaps".</div>
+        </div>
+      </div>
+    }
+
+    @if (doc.status === 'Failed') {
+      <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <strong>We couldn't finish your roadmap.</strong>
+          <div class="small">{{ doc.statusMessage }}</div>
+        </div>
+        <button class="btn btn-sm btn-outline-dark" (click)="retry()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Try again
+        </button>
+      </div>
+    }
+  }
+
+  <!-- ===== The roadmap ===== -->
+  @if (roadmap(); as r) {
+    <h4 class="mt-4">{{ r.title }}</h4>
+    <p>{{ r.overview }}</p>
+    <div class="mb-3">
+      <span class="badge text-bg-light border me-1">{{ r.modules.length }} module(s)</span>
+      <span class="badge text-bg-light border">≈ {{ totalHours() }} hours</span>
+    </div>
+
+    @if (r.frequentlyAskedQuestions.length) {
+      <div class="card mb-3 border-warning-subtle">
+        <div class="card-header bg-warning-subtle"><i class="bi bi-star-fill me-1"></i> Most likely exam questions</div>
+        <ul class="list-group list-group-flush">
+          @for (f of r.frequentlyAskedQuestions; track $index) {
+            <li class="list-group-item">
+              {{ f.question.question }}
+              <span class="small text-muted"> — {{ f.topicName }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @for (module of r.modules; track module.order) {
+      <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between">
+          <span><strong>Module {{ module.order }}:</strong> {{ module.title }}</span>
+          <span class="small text-muted">{{ module.estimatedHours }} h</span>
+        </div>
+        <div class="card-body">
+          @if (module.description) { <p class="text-muted">{{ module.description }}</p> }
+
+          @for (topic of module.topics; track topic.name) {
+            <div class="topic mb-3">
+              <h6 class="mb-1">{{ topic.name }}
+                @if (topic.sourcePages.length) {
+                  <small class="text-muted fw-normal">· pages {{ topic.sourcePages.join(', ') }}</small>
+                }
+              </h6>
+              <ul class="mb-2">@for (o of topic.objectives; track $index) { <li>{{ o }}</li> }</ul>
+
+              @for (q of topic.questions; track $index) {
+                <details class="question">
+                  <summary>
+                    {{ q.question }}
+                    <span class="badge text-bg-light border ms-1">{{ q.difficulty }}</span>
+                  </summary>
+                  @if (q.type === 'mcq') {
+                    <ol type="A" class="mb-1">@for (c of q.choices; track $index) { <li>{{ c }}</li> }</ol>
+                  }
+                  <div><strong>Answer:</strong> {{ q.answer }}</div>
+                  @if (q.explanation) { <div class="small text-muted">{{ q.explanation }}</div> }
+                </details>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

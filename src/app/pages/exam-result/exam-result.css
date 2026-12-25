@@ -1,0 +1,116 @@
+.result-page {
+  max-width: 960px;
+}
+
+/* Summary */
+.summary {
+  border-top: 6px solid #6c757d;
+}
+.summary.passed { border-top-color: #198754; }
+.summary.failed { border-top-color: #dc3545; }
+
+.ring {
+  position: relative;
+  width: 140px;
+  height: 140px;
+}
+.ring svg {
+  transform: rotate(-90deg);
+}
+.ring-bg {
+  fill: none;
+  stroke: #e9ecef;
+  stroke-width: 12;
+}
+.ring-fg {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s ease-out;
+}
+.passed .ring-fg { stroke: #198754; }
+.failed .ring-fg { stroke: #dc3545; }
+.ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+.stats > div {
+  display: flex;
+  flex-direction: column;
+}
+.stat-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.stat-label {
+  font-size: .8rem;
+  color: #6c757d;
+  text-transform: uppercase;
+}
+.actions {
+  min-width: 160px;
+}
+
+/* Review */
+.review-card { border-left: 5px solid #dee2e6; }
+.review-card.is-correct { border-left-color: #198754; }
+.review-card.is-wrong { border-left-color: #dc3545; }
+
+.review-choice {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .5rem .75rem;
+  border-radius: .5rem;
+  margin-bottom: .35rem;
+  border: 1px solid transparent;
+}
+.review-choice.correct {
+  background: #d1e7dd;
+  border-color: #a3cfbb;
+}
+.review-choice.wrong {
+  background: #f8d7da;
+  border-color: #f1aeb5;
+}
+.choice-letter {
+  flex: 0 0 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid #adb5bd;
+  font-size: .85rem;
+  font-weight: 700;
+  background: #fff;
+}
+.code-block {
+  background: #1e1e2e;
+  color: #e6e6f0;
+  padding: 1rem;
+  border-radius: .5rem;
+  white-space: pre-wrap;
+}
+.explanation {
+  background: #fff8e1;
+  border-left: 4px solid #ffc107;
+  padding: .6rem .9rem;
+  border-radius: .35rem;
+  font-size: .95rem;
+}
+
+@media print {
+  .actions, .btn-group { display: none !important; }
+}

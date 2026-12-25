@@ -1,0 +1,178 @@
+<div class="container exam-page my-4">
+
+  @if (isMock) {
+    <div class="alert alert-info py-2 small mb-3" role="note">
+      <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+      Demo mode: questions and results are sample data stored in your browser (<code>mockExams: true</code>).
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger d-flex justify-content-between align-items-center">
+      <span>{{ errorMessage() }}</span>
+      <a routerLink="/courses" class="btn btn-sm btn-outline-danger">Back to courses</a>
+    </div>
+  } @else if (isLoading()) {
+    <div class="text-center py-5" role="status">
+      <div class="spinner-border text-primary" aria-hidden="true"></div>
+      <p class="mt-2 text-muted">Preparing your test…</p>
+    </div>
+  } @else if (session(); as s) {
+
+    <!-- ===== Top bar: course, progress, timer ===== -->
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <div class="small text-muted text-uppercase fw-semibold">Practice test</div>
+          <h1 class="h4 mb-0">{{ s.courseTitle }}</h1>
+        </div>
+
+        <div class="flex-grow-1 progress-wrap">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>{{ answeredCount() }} of {{ total() }} answered</span>
+            @if (flaggedCount()) {
+              <span><i class="bi bi-flag-fill text-warning" aria-hidden="true"></i> {{ flaggedCount() }} for review</span>
+            }
+          </div>
+          <div class="progress" role="progressbar" aria-label="Answered questions"
+               [attr.aria-valuenow]="answeredCount()" aria-valuemin="0" [attr.aria-valuemax]="total()">
+            <div class="progress-bar" [style.width.%]="progressPercent()"></div>
+          </div>
+        </div>
+
+        <div class="timer" [class.low]="timeLevel() === 'low'" [class.critical]="timeLevel() === 'critical'"
+             role="timer" [attr.aria-label]="'Time left ' + timeText()">
+          <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ timeText() }}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- ===== Question ===== -->
+      <div class="col-lg-8 order-2 order-lg-1">
+        @if (current(); as q) {
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span class="fw-semibold">Question {{ index() + 1 }} <span class="text-muted fw-normal">of {{ total() }}</span></span>
+              <span class="d-flex align-items-center gap-2">
+                @if (savingId() === q.examQuestionId) {
+                  <span class="small text-muted"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Saving…</span>
+                } @else if (q.selectedChoiceId != null) {
+                  <span class="small text-success"><i class="bi bi-cloud-check me-1" aria-hidden="true"></i>Saved</span>
+                }
+                <span class="badge difficulty" [attr.data-level]="q.difficultyLevel">{{ q.difficultyLevel }}</span>
+              </span>
+            </div>
+
+            <div class="card-body">
+              @if (q.isCode) {
+                <pre class="code-block">{{ q.questionText }}</pre>
+              } @else {
+                <p class="question-text">{{ q.questionText }}</p>
+              }
+
+              <div role="radiogroup" [attr.aria-label]="'Choices for question ' + (index() + 1)">
+                @for (c of q.choices; track c.choiceId; let ci = $index) {
+                  <label class="choice" [class.selected]="q.selectedChoiceId === c.choiceId">
+                    <input type="radio" class="visually-hidden" [name]="'q' + q.examQuestionId"
+                           [checked]="q.selectedChoiceId === c.choiceId" (change)="choose(c.choiceId)" />
+                    <span class="choice-letter" aria-hidden="true">{{ letters[ci] }}</span>
+                    @if (c.isCode) { <code>{{ c.choiceText }}</code> } @else { <span>{{ c.choiceText }}</span> }
+                  </label>
+                }
+              </div>
+
+              @if (saveError()) {
+                <div class="alert alert-danger py-2 small mt-3 mb-0" role="alert">{{ saveError() }}</div>
+              }
+            </div>
+
+            <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary" (click)="prev()" [disabled]="index() === 0">
+                  <i class="bi bi-arrow-left" aria-hidden="true"></i> Previous
+                </button>
+                <button type="button" class="btn" [class.btn-warning]="q.reviewLater" [class.btn-outline-warning]="!q.reviewLater"
+                        [attr.aria-pressed]="q.reviewLater" (click)="toggleReview()">
+                  <i class="bi" [class.bi-flag-fill]="q.reviewLater" [class.bi-flag]="!q.reviewLater" aria-hidden="true"></i>
+                  {{ q.reviewLater ? 'Flagged' : 'Flag for review' }}
+                </button>
+                @if (q.selectedChoiceId != null) {
+                  <button type="button" class="btn btn-link text-muted" (click)="clearAnswer()">Clear answer</button>
+                }
+              </div>
+              @if (isLast()) {
+                <button type="button" class="btn btn-success" (click)="askSubmit()" [disabled]="isSubmitting()">
+                  Finish test <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                </button>
+              } @else {
+                <button type="button" class="btn btn-primary" (click)="next()">
+                  Next <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
+          </div>
+          <p class="small text-muted mt-2 d-none d-md-block">
+            Tip: use <kbd>←</kbd> <kbd>→</kbd> to move and <kbd>A</kbd>–<kbd>D</kbd> to answer. Answers are saved automatically.
+          </p>
+        }
+      </div>
+
+      <!-- ===== Navigator ===== -->
+      <div class="col-lg-4 order-1 order-lg-2">
+        <div class="card navigator">
+          <div class="card-header fw-semibold">Questions</div>
+          <div class="card-body">
+            <nav class="nav-grid" aria-label="Jump to question">
+              @for (q of s.questions; track q.examQuestionId; let i = $index) {
+                <button type="button" class="nav-q"
+                        [class.current]="i === index()"
+                        [class.answered]="q.selectedChoiceId != null"
+                        [class.flagged]="q.reviewLater"
+                        [attr.aria-current]="i === index() ? 'step' : null"
+                        [attr.aria-label]="'Question ' + (i + 1) + (q.selectedChoiceId != null ? ', answered' : ', not answered') + (q.reviewLater ? ', flagged' : '')"
+                        (click)="goTo(i)">{{ i + 1 }}</button>
+              }
+            </nav>
+            <ul class="legend list-unstyled small text-muted mt-3 mb-3">
+              <li><span class="swatch answered"></span> Answered</li>
+              <li><span class="swatch"></span> Not answered</li>
+              <li><span class="swatch flagged"></span> Flagged for review</li>
+            </ul>
+            <button type="button" class="btn btn-success w-100" (click)="askSubmit()" [disabled]="isSubmitting()">
+              @if (isSubmitting()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Submitting…
+              } @else {
+                Submit test
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Submit confirmation ===== -->
+    @if (showSubmitDialog()) {
+      <div class="dialog-backdrop" (click)="cancelSubmit()"></div>
+      <div class="dialog card" role="dialog" aria-modal="true" aria-labelledby="submitTitle">
+        <div class="card-body">
+          <h2 id="submitTitle" class="h5">Submit your test?</h2>
+          <ul class="list-unstyled mb-3">
+            <li><i class="bi bi-check-circle text-success me-1" aria-hidden="true"></i> {{ answeredCount() }} answered</li>
+            @if (unansweredCount()) {
+              <li><i class="bi bi-circle text-secondary me-1" aria-hidden="true"></i> {{ unansweredCount() }} not answered (counted as wrong)</li>
+            }
+            @if (flaggedCount()) {
+              <li><i class="bi bi-flag-fill text-warning me-1" aria-hidden="true"></i> {{ flaggedCount() }} flagged for review</li>
+            }
+          </ul>
+          <p class="small text-muted">You can't change your answers after submitting.</p>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary" (click)="cancelSubmit()">Keep working</button>
+            <button type="button" class="btn btn-success" (click)="submit()">Submit</button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

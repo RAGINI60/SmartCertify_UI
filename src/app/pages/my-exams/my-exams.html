@@ -1,0 +1,106 @@
+<div class="container my-exams my-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-0">My exams</h1>
+      <p class="text-muted mb-0">Your test history and results.</p>
+    </div>
+    <div class="d-flex gap-2">
+      @if (isMock && items().length) {
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="resetDemo()">Reset demo data</button>
+      }
+      <a routerLink="/courses" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Take a test</a>
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="text-center py-5" role="status">
+      <div class="spinner-border text-primary" aria-hidden="true"></div>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="alert alert-danger d-flex justify-content-between align-items-center">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Try again</button>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="empty card text-center">
+      <div class="card-body py-5">
+        <i class="bi bi-journal-check display-5 text-primary" aria-hidden="true"></i>
+        <h2 class="h5 mt-3">No tests yet</h2>
+        <p class="text-muted">Pick a course and take your first practice test. Your results will appear here.</p>
+        <a routerLink="/courses" class="btn btn-primary">Browse courses</a>
+      </div>
+    </div>
+  } @else {
+
+    <!-- ===== Stats ===== -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3"><div class="stat card"><div class="card-body">
+        <div class="stat-value">{{ completed().length }}</div><div class="stat-label">Tests taken</div>
+      </div></div></div>
+      <div class="col-6 col-md-3"><div class="stat card"><div class="card-body">
+        <div class="stat-value text-success">{{ passedCount() }}</div><div class="stat-label">Passed</div>
+      </div></div></div>
+      <div class="col-6 col-md-3"><div class="stat card"><div class="card-body">
+        <div class="stat-value">{{ averageScore() }}%</div><div class="stat-label">Average score</div>
+      </div></div></div>
+      <div class="col-6 col-md-3"><div class="stat card"><div class="card-body">
+        <div class="stat-value text-primary">{{ bestScore() }}%</div><div class="stat-label">Best score</div>
+      </div></div></div>
+    </div>
+
+    <!-- ===== Unfinished tests ===== -->
+    @if (inProgress().length) {
+      <h2 class="h6 text-uppercase text-muted">Continue where you left off</h2>
+      <div class="list-group mb-4">
+        @for (e of inProgress(); track e.examId) {
+          <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+             [routerLink]="['/exam', e.examId]">
+            <span>
+              <span class="fw-semibold">{{ e.courseTitle }}</span>
+              <span class="small text-muted ms-2">started {{ e.startedOn | date: 'short' }}</span>
+            </span>
+            <span class="btn btn-sm btn-primary">Continue <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+          </a>
+        }
+      </div>
+    }
+
+    <!-- ===== Completed tests ===== -->
+    @if (completed().length) {
+      <h2 class="h6 text-uppercase text-muted">Completed</h2>
+      <div class="table-responsive card">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th scope="col">Course</th><th scope="col">Date</th><th scope="col">Score</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+          </thead>
+          <tbody>
+            @for (e of completed(); track e.examId) {
+              <tr>
+                <td class="fw-semibold">{{ e.courseTitle }}</td>
+                <td class="text-muted small">{{ e.finishedOn | date: 'medium' }}</td>
+                <td style="min-width: 150px">
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height: 6px" aria-hidden="true">
+                      <div class="progress-bar" [class.bg-success]="e.passed" [class.bg-danger]="!e.passed"
+                           [style.width.%]="e.scorePercent"></div>
+                    </div>
+                    <span class="small fw-semibold">{{ e.scorePercent }}%</span>
+                  </div>
+                  <div class="small text-muted">{{ e.correctAnswers }}/{{ e.totalQuestions }} correct</div>
+                </td>
+                <td>
+                  @if (e.passed) { <span class="badge text-bg-success">Passed</span> }
+                  @else { <span class="badge text-bg-danger">Not passed</span> }
+                </td>
+                <td class="text-end text-nowrap">
+                  <a class="btn btn-sm btn-outline-primary me-1" [routerLink]="['/exam', e.examId, 'result']">Review</a>
+                  <a class="btn btn-sm btn-outline-secondary" [routerLink]="['/exam/start', e.courseId]">Retake</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

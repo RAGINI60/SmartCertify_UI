@@ -1,0 +1,62 @@
+/* "My roadmaps" list */
+.my-docs {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.my-docs .active-doc {
+  background: #eef4ff;
+  border-left: 3px solid #0d6efd;
+}
+.doc-open {
+  color: inherit;
+}
+
+/* Download button: always looks active, but shows a "not yet" cursor until the roadmap is ready */
+.download-area {
+  min-width: 220px;
+}
+
+.download-btn {
+  min-width: 200px;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.download-btn.is-locked {
+  cursor: not-allowed;
+}
+
+/* A soft glow once, when the roadmap becomes ready, to draw the eye to the button */
+.download-btn.just-ready {
+  animation: ready-glow 1.6s ease-out 1;
+}
+
+@keyframes ready-glow {
+  0%   { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.55); }
+  100% { box-shadow: 0 0 0 14px rgba(25, 135, 84, 0); }
+}
+
+.download-hint {
+  min-height: 1.25rem;   /* reserve space so the layout doesn't jump when the hint appears */
+  max-width: 260px;
+  margin-left: auto;
+}
+
+/* Practice questions: click to reveal the answer */
+.question {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.question summary {
+  cursor: pointer;
+}
+
+.question[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-btn.just-ready { animation: none; }
+}
